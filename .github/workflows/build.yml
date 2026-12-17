@@ -1,0 +1,44 @@
+name: Build Base APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Compile APK
+        run: |
+          SDK_DIR=$ANDROID_HOME
+          BUILD_TOOLS=$(ls $SDK_DIR/build-tools | sort -V | tail -n 1)
+          PLATFORM=$(ls $SDK_DIR/platforms | sort -V | tail -n 1)
+          BT="$SDK_DIR/build-tools/$BUILD_TOOLS"
+          ANDROID_JAR="$SDK_DIR/platforms/$PLATFORM/android.jar"
+
+          mkdir -p build/gen build/obj build/apk
+
+          $BT/aapt package -f -m -J build/gen -M app/src/main/AndroidManifest.xml -A app/src/main/assets -I "$ANDROID_JAR"
+          javac -source 11 -target 11 -cp "$ANDROID_JAR" -d build/obj build/gen/com/template/webview/R.java app/src/main/java/com/template/webview/MainActivity.java
+          $BT/d8 --lib "$ANDROID_JAR" --output build/apk build/obj/com/template/webview/*.class
+          $BT/aapt package -f -M app/src/main/AndroidManifest.xml -A app/src/main/assets -I "$ANDROID_JAR" -F build/unsigned.apk
+          cd build && zip -uj unsigned.apk apk/classes.dex && cd ..
+          $BT/zipalign -f 4 build/unsigned.apk base.apk
+
+      - name: Upload base.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: base-apk
+          path: base.apk
