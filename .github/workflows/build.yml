@@ -31,7 +31,7 @@ jobs:
           mkdir -p build/gen build/obj build/apk
 
           "$BT/aapt" package -f -m -J build/gen -M app/src/main/AndroidManifest.xml -A app/src/main/assets -I "$ANDROID_JAR"
-          javac -source 11 -target 11 -cp "$ANDROID_JAR" -d build/obj build/gen/com/template/webview/R.java app/src/main/java/com/template/webview/MainActivity.java
+          javac -source 11 -target 11 -cp "$ANDROID_JAR" -d build/obj app/src/main/java/com/template/webview/MainActivity.java
           "$BT/d8" --lib "$ANDROID_JAR" --output build/apk build/obj/com/template/webview/*.class
           "$BT/aapt" package -f -M app/src/main/AndroidManifest.xml -A app/src/main/assets -I "$ANDROID_JAR" -F build/unsigned.apk
           cd build && zip -uj unsigned.apk apk/classes.dex && cd ..
